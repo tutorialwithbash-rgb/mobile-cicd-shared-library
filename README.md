@@ -1,21 +1,23 @@
 # Mobile CI/CD Shared Library
 
-Reusable Jenkins pipeline steps for building, signing, uploading, and publishing Android and Expo mobile applications.
+Reusable Jenkins pipeline steps for building, downloading, and publishing Android and Expo mobile applications.
 
 ## Milestones
 
-- [ ] Set up Jenkins shared-library structure
-- [ ] Add project validation
-- [ ] Add dependency installation for npm, Yarn, or pnpm
-- [ ] Add Android APK builds
-- [ ] Add Android AAB builds
-- [ ] Add Android signing
-- [ ] Download and upload build artifacts
-- [ ] Submit builds to Google Play
+- [x] Set up Jenkins shared-library structure
+- [x] Add project validation
+- [x] Add dependency installation for npm, Yarn, pnpm, or bun
+- [x] Add Android AAB builds
+- [x] Add Android APK builds
+- [ ] Expose and validate standalone Android signing
+- [x] Download and archive build artifacts in Jenkins
+- [ ] Upload artifacts to external storage
+- [x] Submit builds to Google Play through the Expo workflow
 - [ ] Add build notifications
-- [ ] Add the complete `mobilePipeline` workflow
+- [x] Add the `mobilePipeline` workflow
 - [ ] Add unit and Jenkins pipeline tests
-- [ ] Document setup and usage with a sample project
+- [x] Document setup and usage
+- [ ] Add a sample project
 
 ## Setup
 
@@ -39,16 +41,14 @@ pipeline {
             steps {
                 mobilePipeline(
                     platform: 'android',
-                    buildType: 'aab',
-                    profile: 'production'
+                    buildApk: false,
+                    buildAab: true,
+                    aabProfile: 'production',
+                    download: true,
+                    submit: false
                 )
             }
         }
-    }
-
-    post {
-        success { notifyBuild(status: 'success') }
-        failure { notifyBuild(status: 'failure') }
     }
 }
 ```
@@ -58,11 +58,27 @@ Steps can also be used separately:
 ```groovy
 validateMobileProject()
 installDependencies()
-buildAndroidAab(profile: 'production')
-signAndroid()
-uploadArtifacts()
-submitGooglePlay(track: 'internal')
+buildAndroidApk(profile: 'preview')
 ```
+
+`mobilePipeline` supports Android AAB and APK builds, optional iOS IPA builds,
+artifact downloads, and optional Google Play submission. Standalone signing,
+external artifact uploads, and notification steps are not yet exposed as
+working Jenkins steps.
+
+## Expo development builds
+
+For an Expo development build, configure a `development` profile in the app's
+`eas.json`, install the EAS CLI on the Jenkins agent, and add an Expo token as a
+Jenkins Secret text credential named `expo-token`. Then run:
+
+```sh
+eas build --profile development --platform all
+```
+
+This submits builds for both iOS and Android to EAS. The profile should be
+configured for development-client builds and internal distribution; iOS and
+Android signing or provisioning may also need to be configured in EAS.
 
 ## Shared Steps
 
@@ -71,28 +87,21 @@ submitGooglePlay(track: 'internal')
 | `mobilePipeline` | Runs the complete mobile release workflow |
 | `validateMobileProject` | Checks the project structure and build configuration |
 | `installDependencies` | Installs project dependencies |
-| `buildAndroidApk` | Builds an Android APK |
-| `buildAndroidAab` | Builds an Android App Bundle |
-| `signAndroid` | Signs an Android artifact |
-| `downloadBuild` | Downloads a build artifact |
-| `uploadArtifacts` | Uploads build artifacts |
-| `submitGooglePlay` | Submits a build to Google Play |
-| `notifyBuild` | Sends build notifications |
+| `buildAndroidApk` | Starts an Expo/EAS Android APK build |
 
 ## Repository Structure
 
 ```text
 vars/                  # Jenkins pipeline steps
-src/com/bash/mobile/   # Shared Groovy classes
-resources/templates/   # Configuration templates
-test/groovy/           # Tests
+src/com/example/       # Shared Groovy classes
 ```
 
 ## Credentials
 
 Store secrets in Jenkins credentials, not in the repository. Typical credentials include:
 
-- Android keystore and passwords
+- Android keystore and passwords (`android-release-keystore`,
+  `android-keystore-password`, `android-key-password`, and `android-key-alias`)
 - Google Play service-account JSON
 - Expo/EAS authentication token
 - Artifact storage credentials
