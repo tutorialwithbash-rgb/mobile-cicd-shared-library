@@ -5,7 +5,7 @@ def call(Map config = [:]) {
     dir(projectDir) {
         switch (manager) {
             case 'npm':
-                sh 'npm ci'
+                sh 'npm install --legacy-peer-deps'
                 break
             case 'yarn':
                 sh 'yarn install --frozen-lockfile'
