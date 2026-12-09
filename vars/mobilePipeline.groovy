@@ -6,8 +6,8 @@ def call(Map config = [:]) {
     def expo = new Expo(this)
 
     def platform = config.get('platform', 'android')
-    def buildApk = config.get('buildApk', true)
-    def buildAab = config.get('buildAab', true)
+    def buildApk = config.get('buildApk', false)
+    def buildAab = config.get('buildAab', false)
     def buildIpa = config.get('buildIpa', false)
     def download = config.get('download', true)
     def submit = config.get('submit', false)
